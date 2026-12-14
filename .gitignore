@@ -1,0 +1,32 @@
+# Keys and secrets — never commit
+*.pem
+*.key
+*.ppk
+id_rsa*
+id_ed25519*
+.env
+.env.*
+!.env.example
+*.tfvars
+!*.tfvars.example
+.aws/
+credentials
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
+crash.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+*.swp
