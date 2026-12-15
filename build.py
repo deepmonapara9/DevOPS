@@ -33,6 +33,7 @@ NAV = [
         {"title": "Lab cheatsheet", "icon": "file-text", "slug": "reference/cheatsheet"},
         {"title": "Mistakes log", "icon": "triangle-alert", "slug": "reference/mistakes"},
         {"title": "What is next", "icon": "flag", "slug": "reference/whats-next"},
+        {"title": "Components", "icon": "component", "slug": "reference/components"},
     ]),
 ]
 
@@ -53,6 +54,8 @@ ICONS = {  # lucide icon paths
     "file-text": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
     "triangle-alert": '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
     "flag": '<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/>',
+    "search": '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    "component": '<path d="M15.536 11.293a1 1 0 0 0 0 1.414l2.376 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414l-2.377-2.376a1 1 0 0 0-1.414 0z"/><path d="M2.297 11.293a1 1 0 0 0 0 1.414l2.377 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414L6.088 8.916a1 1 0 0 0-1.414 0z"/><path d="M8.916 17.912a1 1 0 0 0 0 1.414l2.377 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/><path d="M8.916 4.674a1 1 0 0 0 0 1.414l2.377 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/>',
     "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
 }
 def svg(name, cls="i"):
@@ -74,8 +77,8 @@ for group, items in NAV:
 TEMPLATE = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title} | DevOps notes</title><meta name="description" content="{desc}">
-<script>try{{var d=document.documentElement,t=localStorage.getItem('theme');if(!t)t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';d.setAttribute('data-theme',t);if(localStorage.getItem('sidebar')==='collapsed')d.setAttribute('data-sidebar','collapsed')}}catch(e){{}}</script>
-<link rel="stylesheet" href="/assets/style.css"></head><body>
+<script>try{{var d=document.documentElement,t=localStorage.getItem('theme');if(!t||t==='system')t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';d.setAttribute('data-theme',t);if(localStorage.getItem('sidebar')==='collapsed')d.setAttribute('data-sidebar','collapsed')}}catch(e){{}}</script>
+<link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/assets/components.css"></head><body>
 <div class="scrim" id="scrim"></div>
 <aside class="sidebar" id="sidebar">
 <div class="sb-header"><a class="menu-btn lg" href="/" data-tip="DevOps notes"><span class="logo">{logo}</span><span class="txt"><b>DevOps notes</b><small>Phase 1: Linux on EC2</small></span></a></div>
@@ -86,14 +89,15 @@ TEMPLATE = """<!DOCTYPE html>
 <div class="inset">
 <header class="topbar"><button class="icon-btn" id="trigger" type="button" aria-label="Toggle sidebar" title="Toggle sidebar (Cmd+B)">{panel}</button><span class="sep"></span>
 <nav class="crumbs" aria-label="Breadcrumb">{crumbs}</nav><div class="sp"></div>
-<div class="search"><input id="q" type="search" placeholder="Search the notes" autocomplete="off"><kbd>/</kbd><div class="results" id="results"></div></div>
-<button class="icon-btn" id="theme" type="button" aria-label="Toggle theme" title="Toggle light/dark">{sun}</button></header>
+<button class="search-btn" id="q" type="button" data-palette aria-label="Search the notes">{search}<span>Search the notes</span><kbd class="kbd">Ctrl K</kbd></button>
+
+<button class="icon-btn" id="theme" type="button" aria-label="Toggle theme" aria-label="Theme">{sun}</button></header>
 <div class="cols"><main><article>{body}</article>
 <div class="pn">{prev}{next}</div>
 <p class="foot">Phase 1: Linux on EC2. Written while learning; updated as the lab progresses.</p></main>
 <aside class="toc"><h5>On this page</h5><div id="toc-list"></div></aside></div>
 </div>
-<script src="/assets/app.js"></script></body></html>"""
+<script src="/assets/app.js"></script><script src="/assets/components.js"></script></body></html>"""
 
 def nav_html(cur):
     out = []
@@ -124,7 +128,7 @@ def strip(h):
 
 def page(title, desc, cur, trail, body, prev="<span></span>", nxt=""):
     return TEMPLATE.format(title=E(title), desc=E(desc), nav=nav_html(cur), crumbs=crumbs_html(trail), body=body, prev=prev,
-                           next=nxt, logo=svg("square-terminal", "i logo-i"), panel=svg("panel"), sun=svg("sun"))
+                           next=nxt, logo=svg("square-terminal", "i logo-i"), panel=svg("panel"), sun=svg("sun"), search=svg("search"))
 
 if OUT.exists():
     shutil.rmtree(OUT)
@@ -134,8 +138,12 @@ for f in (SRC / "assets").iterdir():
 
 index = []
 for i, (slug, title, trail) in enumerate(FLAT):
-    md = (SRC / f"{slug}.md").read_text()
-    body = markdown.markdown(md, extensions=["fenced_code", "tables", "toc", "admonition", "attr_list"])
+    raw = SRC / f"{slug}.html"
+    if raw.exists():  # hand-written HTML page (the components showcase)
+        body = re.sub(r"<(h[23])>(.*?)</\\1>", lambda m: f'<{m.group(1)} id="{re.sub(r"[^a-z0-9]+", "-", re.sub(r"<[^>]+>", "", m.group(2)).lower()).strip("-")}">{m.group(2)}</{m.group(1)}>', raw.read_text())
+    else:
+        md = (SRC / f"{slug}.md").read_text()
+        body = markdown.markdown(md, extensions=["fenced_code", "tables", "toc", "admonition", "attr_list"])
     body = body.replace("\\|", "|")  # table cells need \| in the source; show a plain pipe
     prev = f'<a href="{url(FLAT[i-1][0])}"><small>Previous</small>{E(FLAT[i-1][1])}</a>' if i else "<span></span>"
     nxt = f'<a class="nx" href="{url(FLAT[i+1][0])}"><small>Next</small>{E(FLAT[i+1][1])}</a>' if i < len(FLAT) - 1 else ""
@@ -147,5 +155,5 @@ for i, (slug, title, trail) in enumerate(FLAT):
 
 (OUT / "search.json").write_text(json.dumps(index))
 (OUT / "404.html").write_text(page("Not found", "Page not found", "", ["Not found"],
-    "<h1>Page not found</h1><p>Try the sidebar or search, or go back to the <a href='/'>overview</a>.</p>"))
+    "<div class='empty'><div class='icon-tile'>" + svg("search") + "</div><h3>Page not found</h3><p>Try the sidebar or press Ctrl+K to search.</p><a class='btn btn-outline' href='/'>Back to the overview</a></div>"))
 print(f"built {len(FLAT)} pages")
