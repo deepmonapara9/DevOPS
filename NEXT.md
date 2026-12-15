@@ -12,9 +12,10 @@
 - [x] t3.micro Ubuntu 26.04 `linux-lab` in ap-southeast-2b, SSH with key
 - [x] `deploy` user + sudo, `/srv/app` owned by deploy with 750
 - [x] 1 GiB gp3 EBS `lab-data` → `/data`, fstab by UUID, survives reboot
-- [ ] **Next:** open port 80 in security group `launch-wizard-1` → install nginx → `systemctl` + `journalctl`
-- [ ] `backup.sh` (tar `/srv/app` → `/data/backups`, keep 7 days) + cron
-- [ ] Break 3 things on purpose, fix them, write them up
+- [x] Port 80 open, nginx installed, custom page from `/srv/app/site`, 403 fixed with an ACL, charset fixed (see `phase-1-linux/day-02-nginx-permissions.md`)
+- [ ] **Next:** `backup.sh` + cron
+- [ ] `backup.sh`: tar `/srv/app` → `/data/backups`, keep 7 days, scheduled with cron
+- [ ] Break 3 things on purpose, fix them, write them up (2 accidental ones done on day 2; do 3 deliberate ones)
 - [ ] Optional: `fail2ban` or restrict SSH to my IP, and watch the bot attempts stop
 - [ ] Cleanup at the end of the phase: terminate `linux-lab` **and** delete volume `lab-data` (vol-051b424abd3ae6d3b)
 

@@ -17,10 +17,13 @@ Based on NotHarshhaa DevOps-Projects #03 (Linux for Cloud & DevOps: Linux, EC2, 
 - [x] Persist the mount in `/etc/fstab` by UUID with `nofail`, and verify it across a reboot
 - [x] Debug a broken fstab line (missing `UUID=`)
 
-### Day 2: services and logs
-- [ ] Open port 80 in the security group
-- [ ] nginx: `apt install`, `systemctl status/start/stop/enable`, `journalctl -u nginx`
-- [ ] Check the SSH bot attempts: `journalctl -u ssh | grep "invalid user"`
+### Day 2: [services, logs and permissions](day-02-nginx-permissions.md)
+- [x] Open port 80 in the security group
+- [x] nginx: `apt install`, `systemctl status/start/stop/enable`, `journalctl -u nginx`
+- [x] Read the nginx access log (200 / 304 / 404)
+- [x] Check the SSH bot attempts in the journal
+- [x] Serve my own page from `/srv/app/site`; fix the 403 (traverse permission via ACL)
+- [x] Fix the UTF-8 charset header
 - [ ] Optional: `fail2ban`
 
 ### Day 3: automation
