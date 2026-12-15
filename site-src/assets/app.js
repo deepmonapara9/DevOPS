@@ -4,6 +4,15 @@ function $(s,c){return (c||d).querySelector(s)}function $$(s,c){return Array.pro
 var t=$('#theme');if(t)t.onclick=function(){var n=root.getAttribute('data-theme')==='dark'?'light':'dark';root.setAttribute('data-theme',n);try{localStorage.setItem('theme',n)}catch(e){}};
 var m=$('#menu');if(m)m.onclick=function(){d.body.classList.toggle('open')};
 $$('.side a').forEach(function(a){a.addEventListener('click',function(){d.body.classList.remove('open')})});
+var groups=$$('.grp'),store={};
+try{store=JSON.parse(localStorage.getItem('navstate')||'{}')}catch(e){}
+groups.forEach(function(g){var k=g.getAttribute('data-g');if(!g.hasAttribute('data-cur')&&k in store)g.open=!!store[k];
+g.addEventListener('toggle',function(){store[k]=g.open;try{localStorage.setItem('navstate',JSON.stringify(store))}catch(e){}})});
+var tools=d.createElement('div');tools.className='sidetools';tools.innerHTML='<button type="button" id="exp">Expand all</button><button type="button" id="col">Collapse all</button>';
+var side=$('.side');if(side&&groups.length){side.insertBefore(tools,side.firstChild);
+$('#exp').onclick=function(){groups.forEach(function(g){g.open=true})};
+$('#col').onclick=function(){groups.forEach(function(g){if(!g.hasAttribute('data-cur'))g.open=false})}}
+var cur=$('.side a.cur');if(cur&&cur.scrollIntoView){var sb=$('.side');sb.scrollTop=Math.max(0,cur.offsetTop-sb.clientHeight/2)}
 $$('pre').forEach(function(p){var b=d.createElement('button');b.className='copy';b.type='button';b.textContent='Copy';b.onclick=function(){var c=$('code',p);navigator.clipboard.writeText(c?c.innerText:p.innerText).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1200)})};p.appendChild(b)});
 var toc=$('#toc-list'),heads=$$('article h2, article h3');
 if(toc){if(heads.length<2){$('.toc').style.display='none'}else{heads.forEach(function(h){var a=d.createElement('a');a.href='#'+h.id;a.textContent=h.textContent;a.className=h.tagName==='H3'?'l3':'';toc.appendChild(a)});

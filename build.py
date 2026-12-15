@@ -33,9 +33,11 @@ TEMPLATE = """<!DOCTYPE html>
 def nav_html(cur):
     out = []
     for g, items in NAV:
-        out.append(f"<h4>{html.escape(g)}</h4>")
-        for s, t in items:
-            out.append(f'<a href="{url(s)}"{" class=cur" if s == cur else ""}>{html.escape(t)}</a>')
+        is_cur = any(sl == cur for sl, _ in items)
+        out.append(f'<details class="grp" data-g="{html.escape(g)}"{" open data-cur=1" if is_cur else ""}><summary>{html.escape(g)}</summary>')
+        for sl, t in items:
+            out.append(f'<a href="{url(sl)}"{" class=cur" if sl == cur else ""}>{html.escape(t)}</a>')
+        out.append("</details>")
     return "".join(out)
 
 def strip(h):
