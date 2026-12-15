@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backup script | DevOps notes</title><meta name="description" content="Backup script and cron Goal: a script that archives /srv/app into /data/backups , deletes archives older than 7 days, and later runs by itself from cr">
+<script>try{var t=localStorage.getItem('theme');if(!t)t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="/assets/style.css"></head><body>
+<header class="top"><button class="icon" id="menu" aria-label="Menu">&#9776;</button>
+<a class="brand" href="/">DevOps <span>notes</span></a><div class="sp"></div>
+<div class="search"><input id="q" type="search" placeholder="Search the notes" autocomplete="off"><kbd>/</kbd><div class="results" id="results"></div></div>
+<button class="icon" id="theme" aria-label="Toggle theme" title="Toggle light/dark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></header>
+<div class="layout"><nav class="side"><h4>Start</h4><a href="/">Overview</a><h4>Day 1: users and disks</h4><a href="/day-1/users-and-permissions/">Users and permissions</a><a href="/day-1/disks-and-fstab/">Disks and fstab</a><h4>Day 2: services and logs</h4><a href="/day-2/nginx-and-logs/">nginx and logs</a><a href="/day-2/403-forbidden/">The 403 Forbidden</a><a href="/day-2/charset-and-bots/">Charset and bots</a><h4>Day 3: automation</h4><a href="/day-3/backup-script/" class=cur>Backup script</a><h4>Reference</h4><a href="/reference/cheatsheet/">Cheatsheet</a><a href="/reference/mistakes/">Mistakes log</a><a href="/reference/whats-next/">What is next</a></nav>
+<main><article><div class="crumb">Day 3: automation</div><h1 id="backup-script-and-cron">Backup script and cron</h1>
+<p>Goal: a script that archives <code>/srv/app</code> into <code>/data/backups</code>, deletes archives older than 7 days, and later runs by itself from cron. This page covers the script; scheduling comes after it works by hand.</p>
+<h2 id="set-up">Set up</h2>
+<pre><code class="language-bash">sudo mkdir -p /data/backups
+sudo chown deploy:deploy /data/backups     # the job runs as deploy, not root
+</code></pre>
+<h2 id="the-script">The script</h2>
+<pre><code class="language-bash">#!/usr/bin/env bash
+set -euo pipefail
+
+SRC=/srv/app
+DEST=/data/backups
+KEEP_DAYS=7
+
+mountpoint -q /data || { echo &quot;$(date -Is) ERROR: /data is not mounted&quot; &gt;&amp;2; exit 1; }
+
+FILE=&quot;$DEST/app-$(date +%F_%H%M).tar.gz&quot;
+tar -czf &quot;$FILE&quot; -C &quot;$(dirname &quot;$SRC&quot;)&quot; &quot;$(basename &quot;$SRC&quot;)&quot;
+
+find &quot;$DEST&quot; -name 'app-*.tar.gz' -mtime +&quot;$KEEP_DAYS&quot; -delete
+
+echo &quot;$(date -Is) OK $FILE $(du -h &quot;$FILE&quot; | cut -f1)&quot;
+</code></pre>
+<h2 id="line-by-line">Line by line</h2>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>set -euo pipefail</code></td>
+<td>Stop on any failed command, any unset variable, and any failing stage in a pipe. Without it a failed <code>tar</code> would be followed by the cleanup and a cheerful "OK".</td>
+</tr>
+<tr>
+<td><code>mountpoint -q /data</code></td>
+<td>Because of <code>nofail</code> on <a href="/day-1/disks-and-fstab/">Day 1</a>, a missing disk leaves <code>/data</code> as a plain folder on the 8 GB root disk. This line stops backups from silently filling it.</td>
+</tr>
+<tr>
+<td><code>date +%F_%H%M</code></td>
+<td>Gives names like <code>2026-12-15_1255</code>: unique and sortable.</td>
+</tr>
+<tr>
+<td><code>tar -czf FILE -C /srv app</code></td>
+<td><code>c</code> create, <code>z</code> gzip, <code>f</code> file. <code>-C /srv</code> moves there first, so the archive stores <code>app/...</code> instead of an absolute path and restores cleanly on any machine.</td>
+</tr>
+<tr>
+<td><code>find ... -mtime +7 -delete</code></td>
+<td>Deletes matching archives older than 7 whole days. The <code>-name</code> filter protects anything else in the folder.</td>
+</tr>
+<tr>
+<td><code>"$FILE"</code> quoting</td>
+<td>Protects against spaces in names. Quote every variable.</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title">About -mtime</p>
+<p><code>-mtime +7</code> counts whole 24-hour periods and rounds down, so a file is deleted once it is at least 8 days old. That is fine here.</p>
+</div>
+<h2 id="install-and-run-it">Install and run it</h2>
+<pre><code class="language-bash">sudo -u deploy tee /home/deploy/backup.sh &gt;/dev/null    # then paste the script and press Ctrl+D
+sudo -u deploy chmod 750 /home/deploy/backup.sh
+sudo -u deploy /home/deploy/backup.sh
+ls -lh /data/backups
+tar -tzf /data/backups/app-*.tar.gz                     # list the contents without unpacking
+</code></pre>
+<p>You should see <code>app/</code>, <code>app/site/index.html</code> and <code>app/hello.txt</code>, with <code>app/</code> as the top-level folder.</p>
+<h2 id="questions-to-answer">Questions to answer</h2>
+<ol>
+<li>Without <code>-C</code>, tar stores the full path of every file. What does that change when you restore the archive on another machine?</li>
+<li>If the <code>mountpoint</code> line were missing and <code>/data</code> had not mounted, where would the backups go, and what could eventually break?</li>
+</ol>
+<div class="admonition warning">
+<p class="admonition-title">Status</p>
+<p>In progress. Still to do: run it by hand and check the archive, then schedule it with cron and read the log.</p>
+</div></article>
+<div class="pn"><a href="/day-2/charset-and-bots/"><small>Previous</small>Charset and bots</a><a class="nx" href="/reference/cheatsheet/"><small>Next</small>Cheatsheet</a></div>
+<p class="foot">Phase 1: Linux on EC2. Written while learning; updated as the lab progresses.</p></main>
+<aside class="toc"><h5>On this page</h5><div id="toc-list"></div></aside></div>
+<script src="/assets/app.js"></script></body></html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Users and permissions | DevOps notes</title><meta name="description" content="Users, groups and permissions Every process on Linux runs as some user, and every file has an owner and a group. Giving each job its own user means a ">
+<script>try{var t=localStorage.getItem('theme');if(!t)t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="/assets/style.css"></head><body>
+<header class="top"><button class="icon" id="menu" aria-label="Menu">&#9776;</button>
+<a class="brand" href="/">DevOps <span>notes</span></a><div class="sp"></div>
+<div class="search"><input id="q" type="search" placeholder="Search the notes" autocomplete="off"><kbd>/</kbd><div class="results" id="results"></div></div>
+<button class="icon" id="theme" aria-label="Toggle theme" title="Toggle light/dark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></header>
+<div class="layout"><nav class="side"><h4>Start</h4><a href="/">Overview</a><h4>Day 1: users and disks</h4><a href="/day-1/users-and-permissions/" class=cur>Users and permissions</a><a href="/day-1/disks-and-fstab/">Disks and fstab</a><h4>Day 2: services and logs</h4><a href="/day-2/nginx-and-logs/">nginx and logs</a><a href="/day-2/403-forbidden/">The 403 Forbidden</a><a href="/day-2/charset-and-bots/">Charset and bots</a><h4>Day 3: automation</h4><a href="/day-3/backup-script/">Backup script</a><h4>Reference</h4><a href="/reference/cheatsheet/">Cheatsheet</a><a href="/reference/mistakes/">Mistakes log</a><a href="/reference/whats-next/">What is next</a></nav>
+<main><article><div class="crumb">Day 1: users and disks</div><h1 id="users-groups-and-permissions">Users, groups and permissions</h1>
+<p>Every process on Linux runs as some user, and every file has an owner and a group. Giving each job its own user means a bug or a break-in in one job cannot touch everything.</p>
+<h2 id="create-a-user">Create a user</h2>
+<pre><code class="language-bash">sudo adduser deploy              # create the user, a home folder and a password prompt
+sudo usermod -aG sudo deploy     # add to the 'sudo' group
+groups deploy                    # check the result
+sudo -iu deploy                  # become that user in a login shell
+</code></pre>
+<ul>
+<li><code>-aG</code>: <code>-G</code> sets the supplementary groups and <code>-a</code> means <strong>append</strong>. Without <code>-a</code>, the user is removed from every group that is not in your list.</li>
+<li><code>sudo -iu deploy</code> opens a <strong>new shell</strong>. Lines you paste after it run inside that shell.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Mistake: queued commands</p>
+<p>I pasted a block that ended in <code>exit</code>. The shell opened by <code>sudo -iu</code> swallowed some lines, the rest were queued in the old shell, and the final <code>exit</code> closed my SSH session. After any command that opens a shell, run the next commands one at a time.</p>
+</div>
+<h2 id="reading-a-permission-string">Reading a permission string</h2>
+<p>A mode like <code>drwxr-x---</code> has four parts:</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>d</code></td>
+<td>it is a directory</td>
+</tr>
+<tr>
+<td><code>rwx</code></td>
+<td>owner may read, write and enter</td>
+</tr>
+<tr>
+<td><code>r-x</code></td>
+<td>group may read and enter</td>
+</tr>
+<tr>
+<td><code>---</code></td>
+<td>everyone else gets nothing</td>
+</tr>
+</tbody>
+</table>
+<p>Numbers: read = 4, write = 2, execute = 1. So <code>750</code> is owner 7 (rwx), group 5 (r-x), others 0.</p>
+<p>For a <strong>folder</strong>, <code>x</code> means "may pass through it" and <code>r</code> means "may list what is inside". Those are different powers, and Day 2 depends on that.</p>
+<pre><code class="language-bash">sudo mkdir -p /srv/app
+sudo chown deploy:deploy /srv/app    # owner:group
+sudo chmod 750 /srv/app
+ls -ld /srv/app                      # drwxr-x--- 3 deploy deploy ...
+</code></pre>
+<h2 id="how-the-system-decides">How the system decides</h2>
+<p>The check runs in order: are you the owner? If not, are you in the group? If not, you are "others". <strong>The first match decides</strong>, and it never falls through to a more generous rule.</p>
+<p><code>umask 022</code> is the default taken away from new items: it removes write for group and others, so new files are 644 and new folders are 755.</p>
+<h2 id="test-it">Test it</h2>
+<p>From a user that is not <code>deploy</code>:</p>
+<pre><code class="language-bash">ls /srv/app          # Permission denied
+sudo ls /srv/app     # works: sudo is root
+</code></pre>
+<h2 id="the-instance-metadata-service">The instance metadata service</h2>
+<p>Any EC2 server can ask AWS about itself at the link-local address <code>169.254.169.254</code>: its ID, region and availability zone (AZ). Version 2 (IMDSv2) first needs a short-lived token, which stops simple request-forgery bugs in web apps from leaking it.</p>
+<pre><code class="language-bash">TOKEN=$(curl -s -X PUT http://169.254.169.254/latest/api/token \
+  -H &quot;X-aws-ec2-metadata-token-ttl-seconds: 60&quot;)
+curl -s -H &quot;X-aws-ec2-metadata-token: $TOKEN&quot; \
+  http://169.254.169.254/latest/meta-data/placement/availability-zone
+</code></pre>
+<p>I used this to prove which region the server was really in, because the region and AZ decide where an extra disk can be created.</p></article>
+<div class="pn"><a href="/"><small>Previous</small>Overview</a><a class="nx" href="/day-1/disks-and-fstab/"><small>Next</small>Disks and fstab</a></div>
+<p class="foot">Phase 1: Linux on EC2. Written while learning; updated as the lab progresses.</p></main>
+<aside class="toc"><h5>On this page</h5><div id="toc-list"></div></aside></div>
+<script src="/assets/app.js"></script></body></html>
