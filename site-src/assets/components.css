@@ -310,3 +310,12 @@ kbd.kbd{border:0}
 @media(max-width:768px){.search-btn{width:auto;flex:1}.search-btn .kbd{display:none}}
 .toc-sheet-list{display:grid;gap:.125rem}
 dialog.sheet:not([open]){display:none}
+
+/* Code blocks: their own surface, distinct from the page in both themes */
+:root{--code:oklch(.965 0 0);--codefg:oklch(.25 0 0);--code-border:oklch(.9 0 0)}
+[data-theme=dark]{--code:oklch(.225 0 0);--codefg:oklch(.93 0 0);--code-border:oklch(1 0 0/12%)}
+pre{background:var(--code);color:var(--codefg);border:1px solid var(--code-border);border-radius:var(--radius)}
+pre code{color:inherit}
+.copy{background:var(--bg);color:var(--fg);border:1px solid var(--border)}
+.copy:hover{background:var(--muted)}
+.demo pre{margin:0}
