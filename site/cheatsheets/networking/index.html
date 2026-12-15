@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Networking | DevOps notes</title><meta name="description" content="Networking cheatsheet Inspect this machine Command What it does ip a Interfaces and IP addresses. ip r Routing table: where traffic goes, including th">
+<script>try{var t=localStorage.getItem('theme');if(!t)t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="/assets/style.css"></head><body>
+<header class="top"><button class="icon" id="menu" aria-label="Menu">&#9776;</button>
+<a class="brand" href="/">DevOps <span>notes</span></a><div class="sp"></div>
+<div class="search"><input id="q" type="search" placeholder="Search the notes" autocomplete="off"><kbd>/</kbd><div class="results" id="results"></div></div>
+<button class="icon" id="theme" aria-label="Toggle theme" title="Toggle light/dark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></header>
+<div class="layout"><nav class="side"><h4>Start</h4><a href="/">Overview</a><h4>Day 1: users and disks</h4><a href="/day-1/users-and-permissions/">Users and permissions</a><a href="/day-1/disks-and-fstab/">Disks and fstab</a><h4>Day 2: services and logs</h4><a href="/day-2/nginx-and-logs/">nginx and logs</a><a href="/day-2/403-forbidden/">The 403 Forbidden</a><a href="/day-2/charset-and-bots/">Charset and bots</a><h4>Day 3: automation</h4><a href="/day-3/backup-script/">Backup script</a><h4>DevOps cheatsheets</h4><a href="/cheatsheets/">Overview</a><a href="/cheatsheets/linux/">Linux</a><a href="/cheatsheets/bash/">Bash scripting</a><a href="/cheatsheets/networking/" class=cur>Networking</a><a href="/cheatsheets/git/">Git and GitHub</a><a href="/cheatsheets/docker/">Docker</a><a href="/cheatsheets/kubernetes/">Kubernetes</a><a href="/cheatsheets/aws/">AWS</a><a href="/cheatsheets/terraform/">Terraform</a><a href="/cheatsheets/cicd/">CI/CD</a><a href="/cheatsheets/ansible/">Ansible</a><a href="/cheatsheets/monitoring/">Monitoring</a><h4>Reference</h4><a href="/reference/cheatsheet/">Lab cheatsheet</a><a href="/reference/mistakes/">Mistakes log</a><a href="/reference/whats-next/">What is next</a></nav>
+<main><article><div class="crumb">DevOps cheatsheets</div><h1 id="networking-cheatsheet">Networking cheatsheet</h1>
+<h2 id="inspect-this-machine">Inspect this machine</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ip a</code></td>
+<td>Interfaces and IP addresses.</td>
+</tr>
+<tr>
+<td><code>ip r</code></td>
+<td>Routing table: where traffic goes, including the default gateway.</td>
+</tr>
+<tr>
+<td><code>hostname -I</code></td>
+<td>Just the IP addresses.</td>
+</tr>
+<tr>
+<td><code>ss -tulpn</code></td>
+<td>Listening TCP and UDP ports, with the owning process.</td>
+</tr>
+<tr>
+<td><code>ss -tn state established</code></td>
+<td>Current connections.</td>
+</tr>
+<tr>
+<td><code>lsof -i :PORT</code></td>
+<td>What uses a port.</td>
+</tr>
+<tr>
+<td><code>cat /etc/resolv.conf</code></td>
+<td>Which DNS servers are used.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="test-reachability">Test reachability</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ping -c 4 HOST</code></td>
+<td>Is it alive, and how slow. Some hosts block ping on purpose.</td>
+</tr>
+<tr>
+<td><code>traceroute HOST</code>, <code>mtr HOST</code></td>
+<td>The path, hop by hop.</td>
+</tr>
+<tr>
+<td><code>nc -zv HOST PORT</code></td>
+<td>Can I open a TCP connection to that port?</td>
+</tr>
+<tr>
+<td><code>curl -I URL</code></td>
+<td>Headers and status only.</td>
+</tr>
+<tr>
+<td><code>curl -v URL</code></td>
+<td>Everything, including the TLS handshake and request.</td>
+</tr>
+<tr>
+<td><code>telnet HOST PORT</code></td>
+<td>Same idea as <code>nc</code>, older.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="dns">DNS</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dig example.com</code></td>
+<td>Full DNS answer.</td>
+</tr>
+<tr>
+<td><code>dig +short example.com</code></td>
+<td>Just the address.</td>
+</tr>
+<tr>
+<td><code>dig MX example.com</code>, <code>dig TXT ...</code>, <code>dig NS ...</code></td>
+<td>Look up one record type.</td>
+</tr>
+<tr>
+<td><code>dig @8.8.8.8 example.com</code></td>
+<td>Ask a specific DNS server.</td>
+</tr>
+<tr>
+<td><code>nslookup example.com</code></td>
+<td>Older, simpler lookup.</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Record</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A / AAAA</td>
+<td>Name to an IPv4 / IPv6 address.</td>
+</tr>
+<tr>
+<td>CNAME</td>
+<td>Name is an alias of another name.</td>
+</tr>
+<tr>
+<td>MX</td>
+<td>Mail servers.</td>
+</tr>
+<tr>
+<td>TXT</td>
+<td>Free text: verification and SPF.</td>
+</tr>
+<tr>
+<td>NS</td>
+<td>Which servers are authoritative.</td>
+</tr>
+</tbody>
+</table>
+<p>DNS changes are cached for the record's TTL, so "it still shows the old IP" often just means waiting.</p>
+<h2 id="curl-the-http-workhorse">curl, the HTTP workhorse</h2>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-s</code> / <code>-S</code></td>
+<td>Silent / show errors even when silent.</td>
+</tr>
+<tr>
+<td><code>-L</code></td>
+<td>Follow redirects.</td>
+</tr>
+<tr>
+<td><code>-o FILE</code>, <code>-O</code></td>
+<td>Save to a file, or under the remote name.</td>
+</tr>
+<tr>
+<td><code>-X POST</code></td>
+<td>Choose the method.</td>
+</tr>
+<tr>
+<td><code>-H "Header: value"</code></td>
+<td>Add a header. Repeat for more.</td>
+</tr>
+<tr>
+<td><code>-d '{"a":1}'</code></td>
+<td>Request body. Pair with <code>-H "Content-Type: application/json"</code>.</td>
+</tr>
+<tr>
+<td><code>-u user:pass</code></td>
+<td>Basic auth.</td>
+</tr>
+<tr>
+<td><code>-k</code></td>
+<td>Skip TLS verification. <strong>Testing only.</strong></td>
+</tr>
+<tr>
+<td><code>--max-time 5</code></td>
+<td>Give up after 5 seconds.</td>
+</tr>
+<tr>
+<td><code>-w '%{http_code}\n' -o /dev/null -s URL</code></td>
+<td>Print just the status code.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="ports-worth-knowing">Ports worth knowing</h2>
+<table>
+<thead>
+<tr>
+<th>Port</th>
+<th>Service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>22</td>
+<td>SSH</td>
+</tr>
+<tr>
+<td>53</td>
+<td>DNS</td>
+</tr>
+<tr>
+<td>80 / 443</td>
+<td>HTTP / HTTPS</td>
+</tr>
+<tr>
+<td>25 / 587</td>
+<td>SMTP mail</td>
+</tr>
+<tr>
+<td>3306</td>
+<td>MySQL</td>
+</tr>
+<tr>
+<td>5432</td>
+<td>PostgreSQL</td>
+</tr>
+<tr>
+<td>6379</td>
+<td>Redis</td>
+</tr>
+<tr>
+<td>27017</td>
+<td>MongoDB</td>
+</tr>
+<tr>
+<td>8080</td>
+<td>Common alternative HTTP port</td>
+</tr>
+<tr>
+<td>9090 / 9100</td>
+<td>Prometheus / node_exporter</td>
+</tr>
+<tr>
+<td>3000</td>
+<td>Grafana</td>
+</tr>
+</tbody>
+</table>
+<h2 id="http-status-codes">HTTP status codes</h2>
+<table>
+<thead>
+<tr>
+<th>Range</th>
+<th>Meaning</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2xx</td>
+<td>Success</td>
+<td>200 OK, 201 Created, 204 No Content</td>
+</tr>
+<tr>
+<td>3xx</td>
+<td>Redirect or cached</td>
+<td>301 moved, 302 temporary, 304 not modified</td>
+</tr>
+<tr>
+<td>4xx</td>
+<td>The client is wrong</td>
+<td>400 bad request, 401 not logged in, 403 forbidden, 404 not found, 429 too many requests</td>
+</tr>
+<tr>
+<td>5xx</td>
+<td>The server is wrong</td>
+<td>500 error, 502 bad gateway, 503 unavailable, 504 gateway timeout</td>
+</tr>
+</tbody>
+</table>
+<p>A <strong>502/504</strong> from a reverse proxy usually means the app behind it is down or slow, not the proxy.</p>
+<h2 id="cidr-and-subnets">CIDR and subnets</h2>
+<table>
+<thead>
+<tr>
+<th>CIDR</th>
+<th>Addresses</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>/32</td>
+<td>1</td>
+<td>A single host</td>
+</tr>
+<tr>
+<td>/28</td>
+<td>16</td>
+<td>Tiny subnet</td>
+</tr>
+<tr>
+<td>/24</td>
+<td>256</td>
+<td>A common subnet</td>
+</tr>
+<tr>
+<td>/16</td>
+<td>65,536</td>
+<td>A whole VPC</td>
+</tr>
+<tr>
+<td>/8</td>
+<td>16,777,216</td>
+<td>Huge</td>
+</tr>
+</tbody>
+</table>
+<p>Private ranges: <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, <code>192.168.0.0/16</code>. A cloud provider reserves a few addresses in every subnet. <code>0.0.0.0/0</code> means "the whole internet", and in a firewall rule it means "anyone".</p>
+<h2 id="firewalls">Firewalls</h2>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ufw (Ubuntu)</td>
+<td><code>sudo ufw allow 22/tcp</code>, <code>sudo ufw enable</code>, <code>sudo ufw status</code></td>
+</tr>
+<tr>
+<td>iptables</td>
+<td><code>sudo iptables -L -n</code>, the low-level layer under most firewalls</td>
+</tr>
+<tr>
+<td>Cloud security group</td>
+<td>Stateful allow-list on the instance: if you allow a request in, the reply is allowed out</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title">Allow SSH before enabling a firewall</p>
+<p>Turning on <code>ufw</code> without an SSH rule locks you out of the server.</p>
+</div>
+<h2 id="tls-and-certificates">TLS and certificates</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>openssl s_client -connect host:443 -servername host</code></td>
+<td>See the certificate a server presents.</td>
+</tr>
+<tr>
+<td><code>echo | openssl s_client -connect host:443 2&gt;/dev/null | openssl x509 -noout -dates</code></td>
+<td>When it expires.</td>
+</tr>
+<tr>
+<td><code>sudo certbot --nginx -d example.com</code></td>
+<td>Get and install a free Let's Encrypt certificate.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-request-path-in-one-line">The request path in one line</h2>
+<p>Browser asks DNS for an IP, opens TCP to port 443, completes the TLS handshake, sends an HTTP request, the load balancer or reverse proxy forwards it to an app, and the app may query a database. When something fails, find <strong>which hop</strong> by testing each one: <code>dig</code>, then <code>nc -zv</code>, then <code>curl -v</code>, then the app's own logs.</p></article>
+<div class="pn"><a href="/cheatsheets/bash/"><small>Previous</small>Bash scripting</a><a class="nx" href="/cheatsheets/git/"><small>Next</small>Git and GitHub</a></div>
+<p class="foot">Phase 1: Linux on EC2. Written while learning; updated as the lab progresses.</p></main>
+<aside class="toc"><h5>On this page</h5><div id="toc-list"></div></aside></div>
+<script src="/assets/app.js"></script></body></html>
