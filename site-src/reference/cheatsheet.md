@@ -1,4 +1,4 @@
-# Cheatsheet
+# Lab cheatsheet
 
 Every command used in the lab so far, grouped by task. The **Day** column says where it first appeared. Most rows are explained in full on the day pages: [Day 1](/day-1/users-and-permissions/), [Day 2](/day-2/nginx-and-logs/), [Day 3](/day-3/backup-script/).
 

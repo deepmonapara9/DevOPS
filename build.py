@@ -8,10 +8,11 @@ NAV = [
     ("Day 1: users and disks", [("day-1/users-and-permissions", "Users and permissions"), ("day-1/disks-and-fstab", "Disks and fstab")]),
     ("Day 2: services and logs", [("day-2/nginx-and-logs", "nginx and logs"), ("day-2/403-forbidden", "The 403 Forbidden"), ("day-2/charset-and-bots", "Charset and bots")]),
     ("Day 3: automation", [("day-3/backup-script", "Backup script")]),
-    ("Reference", [("reference/cheatsheet", "Cheatsheet"), ("reference/mistakes", "Mistakes log"), ("reference/whats-next", "What is next")]),
+    ("DevOps cheatsheets", [("cheatsheets/index", "Overview"), ("cheatsheets/linux", "Linux"), ("cheatsheets/bash", "Bash scripting"), ("cheatsheets/networking", "Networking"), ("cheatsheets/git", "Git and GitHub"), ("cheatsheets/docker", "Docker"), ("cheatsheets/kubernetes", "Kubernetes"), ("cheatsheets/aws", "AWS"), ("cheatsheets/terraform", "Terraform"), ("cheatsheets/cicd", "CI/CD"), ("cheatsheets/ansible", "Ansible"), ("cheatsheets/monitoring", "Monitoring")]),
+    ("Reference", [("reference/cheatsheet", "Lab cheatsheet"), ("reference/mistakes", "Mistakes log"), ("reference/whats-next", "What is next")]),
 ]
 FLAT = [(s, t, g) for g, items in NAV for s, t in items]
-url = lambda slug: "/" if slug == "index" else f"/{slug}/"
+url = lambda slug: "/" + (slug[:-5] if slug.endswith("index") else slug + "/")
 
 TEMPLATE = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -51,11 +52,12 @@ index = []
 for i, (slug, title, group) in enumerate(FLAT):
     md = (SRC / f"{slug}.md").read_text()
     body = markdown.markdown(md, extensions=["fenced_code", "tables", "toc", "admonition", "attr_list"])
+    body = body.replace("\\|", "|")  # table cells need \\| in source; show a plain pipe
     prev = f'<a href="{url(FLAT[i-1][0])}"><small>Previous</small>{html.escape(FLAT[i-1][1])}</a>' if i else "<span></span>"
     nxt = f'<a class="nx" href="{url(FLAT[i+1][0])}"><small>Next</small>{html.escape(FLAT[i+1][1])}</a>' if i < len(FLAT) - 1 else ""
     text = strip(body)
     page = TEMPLATE.format(title=html.escape(title), desc=html.escape(text[:150]), nav=nav_html(slug), group=html.escape(group), body=body, prev=prev, next=nxt)
-    dest = OUT / "index.html" if slug == "index" else OUT / slug / "index.html"
+    dest = OUT / f"{slug}.html" if slug.endswith("index") else OUT / slug / "index.html"
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(page)
     index.append({"title": title, "url": url(slug), "text": text})

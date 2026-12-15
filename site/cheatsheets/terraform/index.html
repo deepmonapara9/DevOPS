@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Terraform | DevOps notes</title><meta name="description" content="Terraform cheatsheet Terraform describes infrastructure in files and makes the real world match them. You write what you want , and it works out the s">
+<script>try{var t=localStorage.getItem('theme');if(!t)t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="/assets/style.css"></head><body>
+<header class="top"><button class="icon" id="menu" aria-label="Menu">&#9776;</button>
+<a class="brand" href="/">DevOps <span>notes</span></a><div class="sp"></div>
+<div class="search"><input id="q" type="search" placeholder="Search the notes" autocomplete="off"><kbd>/</kbd><div class="results" id="results"></div></div>
+<button class="icon" id="theme" aria-label="Toggle theme" title="Toggle light/dark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></header>
+<div class="layout"><nav class="side"><h4>Start</h4><a href="/">Overview</a><h4>Day 1: users and disks</h4><a href="/day-1/users-and-permissions/">Users and permissions</a><a href="/day-1/disks-and-fstab/">Disks and fstab</a><h4>Day 2: services and logs</h4><a href="/day-2/nginx-and-logs/">nginx and logs</a><a href="/day-2/403-forbidden/">The 403 Forbidden</a><a href="/day-2/charset-and-bots/">Charset and bots</a><h4>Day 3: automation</h4><a href="/day-3/backup-script/">Backup script</a><h4>DevOps cheatsheets</h4><a href="/cheatsheets/">Overview</a><a href="/cheatsheets/linux/">Linux</a><a href="/cheatsheets/bash/">Bash scripting</a><a href="/cheatsheets/networking/">Networking</a><a href="/cheatsheets/git/">Git and GitHub</a><a href="/cheatsheets/docker/">Docker</a><a href="/cheatsheets/kubernetes/">Kubernetes</a><a href="/cheatsheets/aws/">AWS</a><a href="/cheatsheets/terraform/" class=cur>Terraform</a><a href="/cheatsheets/cicd/">CI/CD</a><a href="/cheatsheets/ansible/">Ansible</a><a href="/cheatsheets/monitoring/">Monitoring</a><h4>Reference</h4><a href="/reference/cheatsheet/">Lab cheatsheet</a><a href="/reference/mistakes/">Mistakes log</a><a href="/reference/whats-next/">What is next</a></nav>
+<main><article><div class="crumb">DevOps cheatsheets</div><h1 id="terraform-cheatsheet">Terraform cheatsheet</h1>
+<p>Terraform describes infrastructure in files and makes the real world match them. You write <strong>what you want</strong>, and it works out the steps.</p>
+<h2 id="the-workflow">The workflow</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>terraform init</code></td>
+<td>Download providers and set up the backend. Run in every new folder.</td>
+</tr>
+<tr>
+<td><code>terraform fmt</code></td>
+<td>Format the files.</td>
+</tr>
+<tr>
+<td><code>terraform validate</code></td>
+<td>Check syntax and references.</td>
+</tr>
+<tr>
+<td><code>terraform plan</code></td>
+<td>Show what <strong>would</strong> change. Always read it.</td>
+</tr>
+<tr>
+<td><code>terraform plan -out=tfplan</code></td>
+<td>Save the plan, then <code>terraform apply tfplan</code> applies exactly that.</td>
+</tr>
+<tr>
+<td><code>terraform apply</code></td>
+<td>Make the changes (asks for <code>yes</code>).</td>
+</tr>
+<tr>
+<td><code>terraform destroy</code></td>
+<td><strong>Delete everything this configuration manages.</strong></td>
+</tr>
+<tr>
+<td><code>terraform output</code></td>
+<td>Print the output values.</td>
+</tr>
+<tr>
+<td><code>terraform show</code></td>
+<td>Print the current state, human-readable.</td>
+</tr>
+</tbody>
+</table>
+<p>In a plan, <code>+</code> means create, <code>~</code> update in place, <code>-</code> destroy, and <code>-/+</code> replace (destroy then create). <strong>A replace on a database or a disk can lose data.</strong></p>
+<h2 id="a-minimal-example">A minimal example</h2>
+<pre><code class="language-hcl">terraform {
+  required_providers {
+    aws = { source = &quot;hashicorp/aws&quot;, version = &quot;~&gt; 5.0&quot; }
+  }
+}
+
+provider &quot;aws&quot; {
+  region = var.region
+}
+
+variable &quot;region&quot; {
+  type    = string
+  default = &quot;ap-southeast-2&quot;
+}
+
+variable &quot;instance_type&quot; {
+  type    = string
+  default = &quot;t3.micro&quot;
+}
+
+data &quot;aws_ami&quot; &quot;ubuntu&quot; {
+  most_recent = true
+  owners      = [&quot;099720109477&quot;]
+  filter {
+    name   = &quot;name&quot;
+    values = [&quot;ubuntu/images/hvm-ssd-gp3/ubuntu-*-amd64-server-*&quot;]
+  }
+}
+
+resource &quot;aws_instance&quot; &quot;lab&quot; {
+  ami           = data.aws_ami.ubuntu.id
+  instance_type = var.instance_type
+  tags          = { Name = &quot;lab&quot;, project = &quot;devops-journey&quot; }
+}
+
+output &quot;public_ip&quot; {
+  value = aws_instance.lab.public_ip
+}
+</code></pre>
+<h2 id="the-building-blocks">The building blocks</h2>
+<table>
+<thead>
+<tr>
+<th>Block</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>provider</code></td>
+<td>Which platform to talk to (AWS, Azure, GitHub, ...).</td>
+</tr>
+<tr>
+<td><code>resource</code></td>
+<td>A thing to create and manage.</td>
+</tr>
+<tr>
+<td><code>data</code></td>
+<td>Look up something that already exists.</td>
+</tr>
+<tr>
+<td><code>variable</code></td>
+<td>An input. Set with <code>-var</code>, a <code>.tfvars</code> file, or <code>TF_VAR_name</code>.</td>
+</tr>
+<tr>
+<td><code>output</code></td>
+<td>A value to print or pass to other modules.</td>
+</tr>
+<tr>
+<td><code>locals</code></td>
+<td>Named expressions to avoid repetition.</td>
+</tr>
+<tr>
+<td><code>module</code></td>
+<td>A reusable group of resources.</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Syntax</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>var.name</code>, <code>local.name</code></td>
+<td>Use a variable, or a local.</td>
+</tr>
+<tr>
+<td><code>aws_instance.lab.id</code></td>
+<td>An attribute of another resource. This also creates a dependency.</td>
+</tr>
+<tr>
+<td><code>count = 3</code>, <code>for_each = toset([...])</code></td>
+<td>Make several copies. Prefer <code>for_each</code>, because removing one item from the middle of a <code>count</code> list reshuffles the rest.</td>
+</tr>
+<tr>
+<td><code>depends_on = [...]</code></td>
+<td>An explicit dependency, when there is no reference.</td>
+</tr>
+<tr>
+<td><code>lifecycle { prevent_destroy = true }</code></td>
+<td>Refuse to delete this resource.</td>
+</tr>
+<tr>
+<td><code>"${var.name}-web"</code></td>
+<td>String interpolation.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="state">State</h2>
+<p>Terraform keeps a <strong>state file</strong> that maps your code to real resources. It is the source of truth for what Terraform thinks exists.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>terraform state list</code></td>
+<td>Everything it manages.</td>
+</tr>
+<tr>
+<td><code>terraform state show ADDR</code></td>
+<td>One resource's recorded attributes.</td>
+</tr>
+<tr>
+<td><code>terraform state mv A B</code></td>
+<td>Rename without destroying.</td>
+</tr>
+<tr>
+<td><code>terraform state rm ADDR</code></td>
+<td>Stop managing it. The real resource stays.</td>
+</tr>
+<tr>
+<td><code>terraform import ADDR ID</code></td>
+<td>Adopt an existing resource into state.</td>
+</tr>
+<tr>
+<td><code>terraform workspace list</code>, <code>new NAME</code>, <code>select NAME</code></td>
+<td>Separate states for the same code.</td>
+</tr>
+<tr>
+<td><code>terraform apply -replace=ADDR</code></td>
+<td>Force one resource to be recreated.</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">State holds secrets</p>
+<p>State can contain passwords and keys in plain text. <strong>Never commit it</strong>, and never share it casually. Add <code>*.tfstate</code>, <code>*.tfstate.*</code>, <code>.terraform/</code> and <code>*.tfvars</code> to <code>.gitignore</code>.</p>
+</div>
+<p>For teams, store state remotely (an S3 bucket with versioning and encryption, plus a lock) so two people do not apply at once.</p>
+<pre><code class="language-hcl">terraform {
+  backend &quot;s3&quot; {
+    bucket       = &quot;my-tf-state&quot;
+    key          = &quot;lab/terraform.tfstate&quot;
+    region       = &quot;ap-southeast-2&quot;
+    use_lockfile = true
+  }
+}
+</code></pre>
+<h2 id="habits">Habits</h2>
+<ul>
+<li><strong>Plan before every apply</strong>, and read the destroys.</li>
+<li>Pin provider versions, and commit <code>.terraform.lock.hcl</code>.</li>
+<li>Do not edit resources by hand in the console: the next plan will try to undo it (drift).</li>
+<li>Keep secrets out of code: use variables, environment variables or a secret manager.</li>
+<li>Run <code>terraform destroy</code> at the end of a practice session so nothing keeps billing.</li>
+<li>Error <code>No valid credential sources</code>: check <code>aws sts get-caller-identity</code> and the region.</li>
+</ul></article>
+<div class="pn"><a href="/cheatsheets/aws/"><small>Previous</small>AWS</a><a class="nx" href="/cheatsheets/cicd/"><small>Next</small>CI/CD</a></div>
+<p class="foot">Phase 1: Linux on EC2. Written while learning; updated as the lab progresses.</p></main>
+<aside class="toc"><h5>On this page</h5><div id="toc-list"></div></aside></div>
+<script src="/assets/app.js"></script></body></html>

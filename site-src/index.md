@@ -27,6 +27,6 @@ A hands-on log of learning DevOps by doing it: one small Ubuntu server on AWS, b
 ## How these pages are organised
 
 - **Day pages** follow the order I did things in. Start with [Users and permissions](/day-1/users-and-permissions/).
-- The [Cheatsheet](/reference/cheatsheet/) is the one-line version of every command.
+- The [Cheatsheets](/cheatsheets/) has the quick reference for every tool, and the lab cheatsheet lists the commands I ran.
 - The [Mistakes log](/reference/mistakes/) lists each thing that went wrong, its cause and the lesson. These taught me more than the parts that worked.
 - Use the search box (press `/`) to jump to any command or error message.
